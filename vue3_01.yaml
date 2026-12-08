@@ -65,6 +65,26 @@ wifi:
   on_disconnect:
     - light.turn_off: wifi_led
 
+ethernet:
+  type: RTL8201
+  mdc_pin: GPIO32
+  mdio_pin: GPIO33
+  clk:
+    mode: CLK_EXT_IN
+    pin: 
+      number: GPIO0
+      ignore_strapping_warning: true
+  domain: !secret wifi_domain
+  on_connect:
+    - light.turn_on: ethernet_led
+  on_disconnect:
+    - light.turn_off: ethernet_led
+
+network:
+  priority:
+    - ethernet
+    - wifi
+
 light:
   - platform: status_led
     id: wifi_led
@@ -87,17 +107,6 @@ i2c:
   frequency: 400kHz
   timeout: 1ms
   id: i2c_a
-
-# you can also use Ethernet for connectivity by uncommenting the following
-#ethernet:
-#  type: RTL8201
-#  mdc_pin: GPIO32
-#  mdio_pin: GPIO33
-#  clk_mode: GPIO0_IN
-#  on_connect:
-#    - light.turn_on: ethernet_led
-#  on_disconnect:
-#    - light.turn_off: ethernet_led
 
 .filters:
   # these are called references in YAML. They allow you to reuse
