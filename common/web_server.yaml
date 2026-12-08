@@ -6,3 +6,4 @@ web_server:
   auth:
     username: !secret static_web_username
     password: !secret static_web_password
+    type: digest
