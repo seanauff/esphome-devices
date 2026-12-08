@@ -9,7 +9,7 @@ api:
 ota:
   - platform: esphome
     id: ${id_prefix}_ota
-    password: !secret static_ota_password
+    encryption:
 
 sensor:
   - platform: uptime
