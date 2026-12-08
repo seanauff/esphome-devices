@@ -15,10 +15,10 @@ esp8266:
   #early_pin_init: true # default
 
 packages:
-  wifi: !include common/wifi.yaml
-  web_server: !include common/web_server.yaml
-  device_base: !include common/device_base.yaml
-  esp8266vcc_adc: !include common/esp8266vcc_adc.yaml
+  wifi: !include ../common/wifi.yaml
+  web_server: !include ../common/web_server.yaml
+  device_base: !include ../common/device_base.yaml
+  esp8266vcc_adc: !include ../common/esp8266vcc_adc.yaml
 
 # logger:
 #   level: VERY_VERBOSE   # more wifi debug
