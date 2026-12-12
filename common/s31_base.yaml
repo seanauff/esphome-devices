@@ -143,6 +143,7 @@ sensor:
               return 0;
             }
     energy:
+      # accumulated energy since boot
       name: "Energy"
       id: ${id_prefix}_energy
       state_class: total_increasing
@@ -151,7 +152,7 @@ sensor:
       unit_of_measurement: 'kWh'
       filters:
         - throttle_average: 10s
-        # Multiplication factor from W to kW is 0.001
+        # Multiplication factor from Wh to kWh is 0.001
         - multiply: 0.001
     apparent_power:
       name: "Apparent Power"
@@ -174,6 +175,7 @@ sensor:
         - throttle_average: 10s
 
   - platform: total_daily_energy
+    # accumulated energy, resets at midnight
     name: "Total Daily Energy"
     id: ${id_prefix}_total_daily_energy
     power_id: ${id_prefix}_power
@@ -182,7 +184,7 @@ sensor:
     device_class: energy
     accuracy_decimals: 3
     filters:
-      # Multiplication factor from W to kW is 0.001
+      # Multiplication factor from Wh to kWh is 0.001
       - multiply: 0.001
 
 # Enable time component to reset energy at midnight
