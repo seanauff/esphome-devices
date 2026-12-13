@@ -1,10 +1,13 @@
+# Emporia Vue3 config for Critical Load Panel
+# This config uses the two main CTs as extra circuit monitors, not as mains measurement.
+# The logic surrounding total and balance power is thus disabled.
+
 substitutions:
   name: vue3-01
   id_prefix: vue3_01
   friendly_name: "Vue3 01"
   leg_1: "Phase A"
   leg_2: "Phase B"
-  #leg_3 (`input: "C"` available but not used in this example)
   cir_1: "Circuit 1"
   cir_2: "Circuit 2"
   cir_3: "Circuit 3"
@@ -21,7 +24,7 @@ substitutions:
   cir_14: "Circuit 14"
   cir_15: "Circuit 15"
   cir_16: "Circuit 16"
-  xtra: "Balance"  # displaying leftover/unmonitored energy (total minus circs 1–16)
+  #xtra: "Balance"  # displaying leftover/unmonitored energy (total minus circs 1–16)
 
 esphome:
   name: ${name}
@@ -111,7 +114,7 @@ i2c:
 .filters:
   # these are called references in YAML. They allow you to reuse
   # this configuration in each sensor, while only defining it once
-  # you can adjust them here, split them up differently, even copy some inline…
+  # you can adjust them here, split them up differently, even copy some inline
   - &throttle_avg
     # average all raw readings together over a 5 second span before publishing
     throttle_average: 5s
@@ -139,18 +142,22 @@ sensor:
         # To calculate new calibration value use the formula <in-use calibration value> * <accurate voltage> / <reporting voltage>
         voltage:
           name: "${leg_1} Voltage"
+          id: ${id_prefix}_phase_a_voltage
           filters: [*throttle_avg, *pos]
         frequency:
           name: "${leg_1} Frequency"
+          id: ${id_prefix}_phase_a_frequency
           filters: [*throttle_avg, *pos]
       - id: phase_b  # see notes above
         input: RED
         calibration: 0.01925
         voltage:
           name: "${leg_2} Voltage"
+          id: ${id_prefix}_phase_b_voltage
           filters: [*throttle_avg, *pos]
         phase_angle:
           name: "${leg_2} Phase Angle"
+          id: ${id_prefix}_phase_b_phase_angle
           filters: [*throttle_avg, *pos]
 
     ct_clamps:
@@ -158,7 +165,7 @@ sensor:
       # Recommend not to specify a `name` for any of the power sensors here — only the `id`!
       # This leaves them internal to ESPHome locally; post-processed data is sent to HA below.
       - phase_id: phase_a
-        input: "A"  # Verify the CT going to these devices input also matches the phase/leg
+        input: "A"
         power:
           id: phase_a_power
           device_class: power
@@ -186,91 +193,93 @@ sensor:
       - { phase_id: phase_b, input: "14", power: { id: cir14, filters: [ *neg ] } }
       - { phase_id: phase_a, input: "15", power: { id: cir15, filters: [ *neg ] } }
       - { phase_id: phase_b, input: "16", power: { id: cir16, filters: [ *neg ] } }
-    on_update:
-      then:
-        - component.update: total_power
-        - component.update: balance_power
+    # on_update:
+    #   then:
+    #     - component.update: ${id_prefix}_total_power
+    #     - component.update: ${id_prefix}_balance_power
 
   # these `copy` sensors filter and send the power state to HA
-  - { platform: copy, name: "${leg_1} Power", source_id: phase_a_power, filters: *throttle_avg }
-  - { platform: copy, name: "${leg_2} Power", source_id: phase_b_power, filters: *throttle_avg }
-  - { platform: copy, name: "Total Power", source_id: total_power, filters: *throttle_avg }
-  - { platform: copy, name: "${xtra} Power", source_id: balance_power, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_1} Power", source_id:  cir1, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_2} Power", source_id:  cir2, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_3} Power", source_id:  cir3, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_4} Power", source_id:  cir4, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_5} Power", source_id:  cir5, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_6} Power", source_id:  cir6, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_7} Power", source_id:  cir7, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_8} Power", source_id:  cir8, filters: *throttle_avg }
-  - { platform: copy, name:  "${cir_9} Power", source_id:  cir9, filters: *throttle_avg }
-  - { platform: copy, name: "${cir_10} Power", source_id: cir10, filters: *throttle_avg }
-  - { platform: copy, name: "${cir_11} Power", source_id: cir11, filters: *throttle_avg }
-  - { platform: copy, name: "${cir_12} Power", source_id: cir12, filters: *throttle_avg }
-  - { platform: copy, name: "${cir_13} Power", source_id: cir13, filters: *throttle_avg }
-  - { platform: copy, name: "${cir_14} Power", source_id: cir14, filters: *throttle_avg }
-  - { platform: copy, name: "${cir_15} Power", source_id: cir15, filters: *throttle_avg }
-  - { platform: copy, name: "${cir_16} Power", source_id: cir16, filters: *throttle_avg }
+  - { platform: copy, name: "${leg_1} Power", id: "${id_prefix}_phase_a_power", source_id: phase_a_power, filters: *throttle_avg }
+  - { platform: copy, name: "${leg_2} Power", id: "${id_prefix}_phase_b_power", source_id: phase_b_power, filters: *throttle_avg }
+  #- { platform: copy, name: "Total Power", source_id: total_power, filters: *throttle_avg }
+  #- { platform: copy, name: "${xtra} Power", source_id: balance_power, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_1} Power", id: "${id_prefix}_circuit_1_power", source_id:  cir1, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_2} Power", id: "${id_prefix}_circuit_2_power", source_id:  cir2, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_3} Power", id: "${id_prefix}_circuit_3_power", source_id:  cir3, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_4} Power", id: "${id_prefix}_circuit_4_power", source_id:  cir4, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_5} Power", id: "${id_prefix}_circuit_5_power", source_id:  cir5, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_6} Power", id: "${id_prefix}_circuit_6_power", source_id:  cir6, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_7} Power", id: "${id_prefix}_circuit_7_power", source_id:  cir7, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_8} Power", id: "${id_prefix}_circuit_8_power", source_id:  cir8, filters: *throttle_avg }
+  - { platform: copy, name:  "${cir_9} Power", id: "${id_prefix}_circuit_9_power", source_id:  cir9, filters: *throttle_avg }
+  - { platform: copy, name: "${cir_10} Power", id: "${id_prefix}_circuit_10_power", source_id: cir10, filters: *throttle_avg }
+  - { platform: copy, name: "${cir_11} Power", id: "${id_prefix}_circuit_11_power", source_id: cir11, filters: *throttle_avg }
+  - { platform: copy, name: "${cir_12} Power", id: "${id_prefix}_circuit_12_power", source_id: cir12, filters: *throttle_avg }
+  - { platform: copy, name: "${cir_13} Power", id: "${id_prefix}_circuit_13_power", source_id: cir13, filters: *throttle_avg }
+  - { platform: copy, name: "${cir_14} Power", id: "${id_prefix}_circuit_14_power", source_id: cir14, filters: *throttle_avg }
+  - { platform: copy, name: "${cir_15} Power", id: "${id_prefix}_circuit_15_power", source_id: cir15, filters: *throttle_avg }
+  - { platform: copy, name: "${cir_16} Power", id: "${id_prefix}_circuit_16_power", source_id: cir16, filters: *throttle_avg }
 
-  - platform: template
-    lambda: return id(phase_a_power).state + id(phase_b_power).state;
-    update_interval: never   # will be updated after all power sensors update via on_update trigger
-    id: total_power
-    device_class: power
-    state_class: measurement
-    unit_of_measurement: "W"
-  - platform: total_daily_energy
-    name: "Total Daily Energy"
-    power_id: total_power
-    accuracy_decimals: 0
-    restore: false
-    filters: *throttle_time
+  # - platform: template
+  #   lambda: return id(phase_a_power).state + id(phase_b_power).state;
+  #   update_interval: never   # will be updated after all power sensors update via on_update trigger
+  #   id: ${id_prefix}_total_power
+  #   device_class: power
+  #   state_class: measurement
+  #   unit_of_measurement: "W"
+  # - platform: total_daily_energy
+  #   name: "Total Daily Energy"
+  #   id: ${id_prefix}_total_daily_energy
+  #   power_id: ${id_prefix}_total_power
+  #   accuracy_decimals: 0
+  #   restore: false
+  #   filters: *throttle_time
   
-  - platform: template
-    lambda: !lambda |-
-      return max(0.0f, id(total_power).state -
-        id( cir1).state -
-        id( cir2).state -
-        id( cir3).state -
-        id( cir4).state -
-        id( cir5).state -
-        id( cir6).state -
-        id( cir7).state -
-        id( cir8).state -
-        id( cir9).state -
-        id(cir10).state -
-        id(cir11).state -
-        id(cir12).state -
-        id(cir13).state -
-        id(cir14).state -
-        id(cir15).state -
-        id(cir16).state);
-    update_interval: never   # still happens, but via `on_update` trigger (*after* all power sensors update)
-    id: balance_power
-    device_class: power
-    state_class: measurement
-    unit_of_measurement: "W"
-  - platform: total_daily_energy
-    name: "${xtra} Daily Energy"
-    power_id: balance_power
-    accuracy_decimals: 0
-    restore: false
-    filters: *throttle_time
+  # - platform: template
+  #   lambda: !lambda |-
+  #     return max(0.0f, id(total_power).state -
+  #       id( cir1).state -
+  #       id( cir2).state -
+  #       id( cir3).state -
+  #       id( cir4).state -
+  #       id( cir5).state -
+  #       id( cir6).state -
+  #       id( cir7).state -
+  #       id( cir8).state -
+  #       id( cir9).state -
+  #       id(cir10).state -
+  #       id(cir11).state -
+  #       id(cir12).state -
+  #       id(cir13).state -
+  #       id(cir14).state -
+  #       id(cir15).state -
+  #       id(cir16).state);
+  #   update_interval: never   # still happens, but via `on_update` trigger (*after* all power sensors update)
+  #   id: ${id_prefix}_balance_power
+  #   device_class: power
+  #   state_class: measurement
+  #   unit_of_measurement: "W"
+  # - platform: total_daily_energy
+  #   name: "${xtra} Total Daily Energy"
+  #   id: ${id_prefix}_balance_daily_energy
+  #   power_id: ${id_prefix}_balance_power
+  #   accuracy_decimals: 0
+  #   restore: false
+  #   filters: *throttle_time
   
-  - { power_id:  cir1, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_1} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir2, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_2} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir3, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_3} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir4, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_4} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir5, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_5} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir6, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_6} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir7, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_7} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir8, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_8} Daily Energy", filters: *throttle_time }
-  - { power_id:  cir9, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_9} Daily Energy", filters: *throttle_time }
-  - { power_id: cir10, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_10} Daily Energy", filters: *throttle_time }
-  - { power_id: cir11, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_11} Daily Energy", filters: *throttle_time }
-  - { power_id: cir12, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_12} Daily Energy", filters: *throttle_time }
-  - { power_id: cir13, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_13} Daily Energy", filters: *throttle_time }
-  - { power_id: cir14, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_14} Daily Energy", filters: *throttle_time }
-  - { power_id: cir15, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_15} Daily Energy", filters: *throttle_time }
-  - { power_id: cir16, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_16} Daily Energy", filters: *throttle_time }
+  - { power_id:  cir1, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_1} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir2, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_2} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir3, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_3} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir4, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_4} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir5, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_5} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir6, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_6} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir7, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_7} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir8, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_8} Total Daily Energy", filters: *throttle_time }
+  - { power_id:  cir9, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name:  "${cir_9} Total Daily Energy", filters: *throttle_time }
+  - { power_id: cir10, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_10} Total Daily Energy", filters: *throttle_time }
+  - { power_id: cir11, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_11} Total Daily Energy", filters: *throttle_time }
+  - { power_id: cir12, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_12} Total Daily Energy", filters: *throttle_time }
+  - { power_id: cir13, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_13} Total Daily Energy", filters: *throttle_time }
+  - { power_id: cir14, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_14} Total Daily Energy", filters: *throttle_time }
+  - { power_id: cir15, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_15} Total Daily Energy", filters: *throttle_time }
+  - { power_id: cir16, platform: total_daily_energy, accuracy_decimals: 0, restore: false, name: "${cir_16} Total Daily Energy", filters: *throttle_time }
