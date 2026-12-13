@@ -173,8 +173,8 @@ sensor:
       - { phase_id: phase_a, input:  "1", power: { id:  cir1, filters: [ *neg ] } } # CLP-5
       - { phase_id: phase_a, input:  "2", power: { id:  cir2, filters: [ *neg ] } } # CLP-9 
       - { phase_id: phase_a, input:  "3", power: { id:  cir3, filters: [ *neg ] } } # CLP-17
-      - { phase_id: phase_b, input:  "4", power: { id:  cir4, filters: [ *neg ] } }
-      - { phase_id: phase_a, input:  "5", power: { id:  cir5, filters: [ *neg ] } }
+      - { phase_id: phase_a, input:  "4", power: { id:  cir4, filters: [ *neg ] } } # CLP-13
+      - { phase_id: phase_b, input:  "5", power: { id:  cir5, filters: [ *neg ] } } # CLP-15
       - { phase_id: phase_b, input:  "6", power: { id:  cir6, filters: [ *neg ] } }
       - { phase_id: phase_a, input:  "7", power: { id:  cir7, filters: [ *neg ] } } 
       - { phase_id: phase_b, input:  "8", power: { id:  cir8, filters: [ *neg ] } }
