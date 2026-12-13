@@ -24,7 +24,7 @@ substitutions:
   cir_14: "Circuit 14"
   cir_15: "Circuit 15"
   cir_16: "Circuit 16"
-  #xtra: "Balance"  # displaying leftover/unmonitored energy (total minus circs 1–16)
+  #xtra: "Balance"  # displaying leftover/unmonitored energy (total minus circs 1-16)
 
 esphome:
   name: ${name}
