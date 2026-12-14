@@ -49,6 +49,7 @@ sensor:
         frequency:
           name: "Frequency"
           id: ${id_prefix}_frequency
+          accuracy_decimals: 2
           filters: [*throttle_avg, *pos]
       - id: line_b  # see notes above
         input: RED
@@ -60,6 +61,7 @@ sensor:
         phase_angle:
           name: "Phase Angle"
           id: ${id_prefix}_phase_angle
+          accuracy_decimals: 2
           filters: [*throttle_avg, *pos]
 
     ct_clamps:
