@@ -1,0 +1,195 @@
+# Emporia Vue3 config for Main Panel 1
+
+substitutions:
+  name: vue3-02
+  id_prefix: vue3_02
+  friendly_name: "Vue3 02"
+
+packages:
+  s31_base: !include common/vue3_base.yaml
+
+.filters:
+  # these are called references in YAML. They allow you to reuse
+  # this configuration in each sensor, while only defining it once
+  # you can adjust them here, split them up differently, even copy some inline
+  - &throttle_avg
+    # average all raw readings together over a 5 second span before publishing
+    throttle_average: 5s
+  - &throttle_time
+    # only send the most recent measurement every 60 seconds
+    throttle: 60s
+  - &neg
+    # invert and filter out any values below 0.
+    lambda: 'return max(-x, 0.0f);'
+  - &pos
+    # filter out any values below 0.
+    lambda: 'return max(x, 0.0f);'
+  - &abs
+    # take the absolute value of the value
+    lambda: 'return abs(x);'
+  - &tokWh
+    # convert Wh to kWh
+    lambda: 'return x / 1000.0f;'
+  - &double
+    # double the value (for pure 240V loads using a single CT clamp on one leg of the circuit)
+    lambda: 'return x * 2.0f;'
+
+sensor:
+  - platform: emporia_vue
+    variant: vue3
+    i2c_id: i2c_a
+    phases:
+      - id: line_a  # Verify that this specific phase/leg is connected to correct input wire color on device listed below
+        input: BLACK # Vue device wire color
+        calibration: 0.01925 # a starting point, may need adjusted to ensure accuracy!
+        # To calculate new calibration value use the formula <in-use calibration value> * <accurate voltage> / <reporting voltage>
+        voltage:
+          name: "Line A Voltage"
+          id: ${id_prefix}_line_a_voltage
+          filters: [*throttle_avg, *pos]
+        frequency:
+          name: "Frequency"
+          id: ${id_prefix}_frequency
+          accuracy_decimals: 2
+          filters: [*throttle_avg, *pos]
+      - id: line_b  # see notes above
+        input: RED
+        calibration: 0.01925
+        voltage:
+          name: "Line B Voltage"
+          id: ${id_prefix}_line_b_voltage
+          filters: [*throttle_avg, *pos]
+        phase_angle:
+          name: "Phase Angle"
+          id: ${id_prefix}_phase_angle
+          accuracy_decimals: 2
+          filters: [*throttle_avg, *pos]
+
+    ct_clamps:
+      # These non-throttled power sensors are used for accurately calculating energy.
+      # Recommend not to specify a `name` for any of the power sensors here — only the `id`!
+      # This leaves them internal to ESPHome locally; post-processed data is sent to HA below.
+      - phase_id: line_a # MP1 - Line A Service Entrance (left side)
+        input: "A"
+        power:
+          id: line_a_power
+          device_class: power
+          filters: [*pos]
+      - phase_id: line_b # MP2 - Line B Service Entrance (right side)
+        input: "B"
+        power:
+          id: line_b_power
+          device_class: power
+          filters: [*pos]
+      
+      # Pay close attention to set the `phase_id` for each breaker by matching it to the phase/leg it connects to in the panel
+      - { phase_id: line_a, input:  "1", power: { id:  circuit_1_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input:  "2", power: { id:  circuit_2_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input:  "3", power: { id:  circuit_3_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input:  "4", power: { id:  circuit_4_power, filters: [ *neg ] } }
+      - { phase_id: line_b, input:  "5", power: { id:  circuit_5_power, filters: [ *neg ] } }
+      - { phase_id: line_b, input:  "6", power: { id:  circuit_6_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input:  "7", power: { id:  circuit_7_power, filters: [ *neg ] } } 
+      - { phase_id: line_b, input:  "8", power: { id:  circuit_8_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input:  "9", power: { id:  circuit_9_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input: "10", power: { id: circuit_10_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input: "11", power: { id: circuit_11_power, filters: [ *neg ] } }
+      - { phase_id: line_b, input: "12", power: { id: circuit_12_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input: "13", power: { id: circuit_13_power, filters: [ *neg ] } }
+      - { phase_id: line_b, input: "14", power: { id: circuit_14_power, filters: [ *neg ] } }
+      - { phase_id: line_a, input: "15", power: { id: circuit_15_power, filters: [ *neg ] } }
+      - { phase_id: line_b, input: "16", power: { id: circuit_16_power, filters: [ *neg ] } }
+    on_update:
+      then:
+        - component.update: ${id_prefix}_total_power
+        - component.update: ${id_prefix}_balance_power
+
+  # these `copy` sensors filter and send the power state to HA
+  - { platform: copy, name: "Line A Power", id: "${id_prefix}_line_a_power", source_id: line_a_power, filters: *throttle_avg }
+  - { platform: copy, name: "Line B Power", id: "${id_prefix}_line_b_power", source_id: line_b_power, filters: *throttle_avg }
+  - { platform: copy, name: "Total Power", source_id: "${id_prefix}_total_power", filters: *throttle_avg }
+  - { platform: copy, name: "Balance Power", source_id: "${id_prefix}_balance_power", filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 1 Power", id:  "${id_prefix}_circuit_1_power", source_id:  circuit_1_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 2 Power", id:  "${id_prefix}_circuit_2_power", source_id:  circuit_2_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 3 Power", id:  "${id_prefix}_circuit_3_power", source_id:  circuit_3_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 4 Power", id:  "${id_prefix}_circuit_4_power", source_id:  circuit_4_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 5 Power", id:  "${id_prefix}_circuit_5_power", source_id:  circuit_5_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 6 Power", id:  "${id_prefix}_circuit_6_power", source_id:  circuit_6_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 7 Power", id:  "${id_prefix}_circuit_7_power", source_id:  circuit_7_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 8 Power", id:  "${id_prefix}_circuit_8_power", source_id:  circuit_8_power, filters: *throttle_avg }
+  - { platform: copy, name:  "Circuit 9 Power", id:  "${id_prefix}_circuit_9_power", source_id:  circuit_9_power, filters: *throttle_avg }
+  - { platform: copy, name: "Circuit 10 Power", id: "${id_prefix}_circuit_10_power", source_id: circuit_10_power, filters: *throttle_avg }
+  - { platform: copy, name: "Circuit 11 Power", id: "${id_prefix}_circuit_11_power", source_id: circuit_11_power, filters: *throttle_avg }
+  - { platform: copy, name: "Circuit 12 Power", id: "${id_prefix}_circuit_12_power", source_id: circuit_12_power, filters: *throttle_avg }
+  - { platform: copy, name: "Circuit 13 Power", id: "${id_prefix}_circuit_13_power", source_id: circuit_13_power, filters: *throttle_avg }
+  - { platform: copy, name: "Circuit 14 Power", id: "${id_prefix}_circuit_14_power", source_id: circuit_14_power, filters: *throttle_avg }
+  - { platform: copy, name: "Circuit 15 Power", id: "${id_prefix}_circuit_15_power", source_id: circuit_15_power, filters: *throttle_avg }
+  - { platform: copy, name: "Circuit 16 Power", id: "${id_prefix}_circuit_16_power", source_id: circuit_16_power, filters: *throttle_avg }
+
+  - platform: template
+    lambda: return id(line_a_power).state + id(line_b_power).state;
+    update_interval: never   # will be updated after all power sensors update via on_update trigger
+    id: ${id_prefix}_total_power
+    device_class: power
+    state_class: measurement
+    unit_of_measurement: "W"
+    filters: [*throttle_avg]
+  - platform: total_daily_energy
+    name: "Total Daily Energy"
+    id: ${id_prefix}_total_daily_energy
+    power_id: ${id_prefix}_total_power
+    unit_of_measurement: 'kWh'
+    accuracy_decimals: 3
+    restore: false
+    filters: [*throttle_time, *tokWh]
+  
+  - platform: template
+    lambda: !lambda |-
+      return max(0.0f, id(line_a_power).state + id(line_b_power).state -
+        id( circuit_1_power).state -
+        id( circuit_2_power).state -
+        id( circuit_3_power).state -
+        id( circuit_4_power).state -
+        id( circuit_5_power).state -
+        id( circuit_6_power).state -
+        id( circuit_7_power).state -
+        id( circuit_8_power).state -
+        id( circuit_9_power).state -
+        id(circuit_10_power).state -
+        id(circuit_11_power).state -
+        id(circuit_12_power).state -
+        id(circuit_13_power).state -
+        id(circuit_14_power).state -
+        id(circuit_15_power).state -
+        id(circuit_16_power).state);
+    update_interval: never   # still happens, but via `on_update` trigger (*after* all power sensors update)
+    id: ${id_prefix}_balance_power
+    device_class: power
+    state_class: measurement
+    unit_of_measurement: "W"
+    filters: [*throttle_avg]
+  - platform: total_daily_energy
+    name: "Balance Total Daily Energy"
+    id: ${id_prefix}_balance_total_daily_energy
+    power_id: ${id_prefix}_balance_power
+    unit_of_measurement: 'kWh'
+    accuracy_decimals: 3
+    restore: false
+    filters: [*throttle_time, *tokWh]
+  
+  - { power_id:  circuit_1_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 1 Total Daily Energy", id:  "${id_prefix}_circuit_1_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_2_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 2 Total Daily Energy", id:  "${id_prefix}_circuit_2_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_3_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 3 Total Daily Energy", id:  "${id_prefix}_circuit_3_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_4_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 4 Total Daily Energy", id:  "${id_prefix}_circuit_4_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_5_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 5 Total Daily Energy", id:  "${id_prefix}_circuit_5_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_6_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 6 Total Daily Energy", id:  "${id_prefix}_circuit_6_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_7_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 7 Total Daily Energy", id:  "${id_prefix}_circuit_7_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_8_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 8 Total Daily Energy", id:  "${id_prefix}_circuit_8_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  circuit_9_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 9 Total Daily Energy", id:  "${id_prefix}_circuit_9_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id: circuit_10_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name: "Circuit 10 Total Daily Energy", id: "${id_prefix}_circuit_10_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id: circuit_11_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name: "Circuit 11 Total Daily Energy", id: "${id_prefix}_circuit_11_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id: circuit_12_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name: "Circuit 12 Total Daily Energy", id: "${id_prefix}_circuit_12_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id: circuit_13_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name: "Circuit 13 Total Daily Energy", id: "${id_prefix}_circuit_13_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id: circuit_14_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name: "Circuit 14 Total Daily Energy", id: "${id_prefix}_circuit_14_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id: circuit_15_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name: "Circuit 15 Total Daily Energy", id: "${id_prefix}_circuit_15_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id: circuit_16_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name: "Circuit 16 Total Daily Energy", id: "${id_prefix}_circuit_16_total_daily_energy", filters: [*throttle_time, *tokWh] }
