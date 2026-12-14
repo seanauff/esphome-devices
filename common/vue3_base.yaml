@@ -1,0 +1,88 @@
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    version: recommended
+
+packages:
+  wifi: !include wifi.yaml
+  device_base: !include device_base.yaml
+  chip_temp: !include chip_temp.yaml
+
+external_components:
+  - source: github://emporia-vue-local/esphome@dev
+    components:
+      - emporia_vue
+
+# use HA for setting our RTC time locally
+time:
+  - platform: homeassistant
+
+# enable logging, with some customizations
+logger:
+  logs:
+    # by default, every reading will be printed to the UART, which is very slow
+    # This will disable printing the readings but keep other helpful messages
+    sensor: INFO
+
+preferences:
+  # avoid wearing out the flash lifespan with rapidly-updating sensor data!
+  # please also make sure `restore: false` is set on all `platform: total_daily_energy` sensors below.
+  flash_write_interval: "48h"
+
+wifi:
+  # built-in LED on GPIO2, which is used to indicate WiFi connection status
+  on_connect:
+    - light.turn_on: wifi_led
+  on_disconnect:
+    - light.turn_off: wifi_led
+
+ethernet:
+  type: RTL8201
+  mdc_pin: GPIO32
+  mdio_pin: GPIO33
+  clk:
+    mode: CLK_EXT_IN
+    pin: 
+      number: GPIO0
+      ignore_strapping_warning: true
+  domain: !secret wifi_domain
+  on_connect:
+    - light.turn_on: ethernet_led
+  on_disconnect:
+    - light.turn_off: ethernet_led
+
+network:
+  priority:
+    - ethernet
+    - wifi
+
+light:
+  - platform: status_led
+    id: wifi_led
+    pin:
+      number: 2
+      ignore_strapping_warning: true
+    restore_mode: RESTORE_DEFAULT_ON
+
+  - platform: status_led
+    id: ethernet_led
+    pin: 4
+    restore_mode: ALWAYS_OFF
+
+i2c:
+  sda:
+    number: 5
+    ignore_strapping_warning: true
+  scl: 18
+  scan: false
+  frequency: 400kHz
+  timeout: 1ms
+  id: i2c_a
+
+#sensor:
+# the rest of the config is in the individual Vue3 YAML files, since there is specific configuration for each Vue3 device, such as the number of circuits and which phase they are on, and voltage calibrations
