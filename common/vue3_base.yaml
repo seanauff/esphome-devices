@@ -7,6 +7,10 @@ esp32:
   framework:
     type: esp-idf
     version: recommended
+    advanced:
+      flash_chip: generic
+      minimum_chip_revision: "3.1"
+      sram1_as_iram: true
 
 packages:
   wifi: !include wifi.yaml
