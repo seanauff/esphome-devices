@@ -177,6 +177,8 @@ sensor:
     restore: false
     filters: [*throttle_time, *tokWh]
   
+  - { power_id:  line_a_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Line A Total Daily Energy", id:  "${id_prefix}_line_a_total_daily_energy", filters: [*throttle_time, *tokWh] }
+  - { power_id:  line_b_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Line B Total Daily Energy", id:  "${id_prefix}_line_b_total_daily_energy", filters: [*throttle_time, *tokWh] }
   - { power_id:  circuit_1_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 1 Total Daily Energy", id:  "${id_prefix}_circuit_1_total_daily_energy", filters: [*throttle_time, *tokWh] }
   - { power_id:  circuit_2_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 2 Total Daily Energy", id:  "${id_prefix}_circuit_2_total_daily_energy", filters: [*throttle_time, *tokWh] }
   - { power_id:  circuit_3_power, platform: total_daily_energy, unit_of_measurement: 'kWh', accuracy_decimals: 3, restore: false, name:  "Circuit 3 Total Daily Energy", id:  "${id_prefix}_circuit_3_total_daily_energy", filters: [*throttle_time, *tokWh] }
