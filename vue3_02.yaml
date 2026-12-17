@@ -40,7 +40,7 @@ sensor:
     i2c_id: i2c_a
     phases:
       - id: line_a  # Verify that this specific phase/leg is connected to correct input wire color on device listed below
-        input: BLACK # Vue device wire color
+        input: BLUE # Vue device wire color. This unit specifically uses BLUE for Line A and RED for Line B. BLACK is purely used for the power connection and is connected to the Network Rack circuit (CLP-7) which is on inverter backup power.
         calibration: 0.01925 # a starting point, may need adjusted to ensure accuracy!
         # To calculate new calibration value use the formula <in-use calibration value> * <accurate voltage> / <reporting voltage>
         voltage:
