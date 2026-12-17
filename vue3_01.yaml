@@ -50,8 +50,8 @@ sensor:
           id: ${id_prefix}_line_a_voltage
           filters: [*throttle_avg, *pos]
         frequency:
-          name: "Frequency"
-          id: ${id_prefix}_frequency
+          name: "Line Frequency"
+          id: ${id_prefix}_line_frequency
           accuracy_decimals: 2
           filters: [*throttle_avg, *pos]
       - id: line_b  # see notes above
