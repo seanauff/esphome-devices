@@ -1,6 +1,9 @@
 # Emporia Vue3 config for Critical Load Panel
-# This config uses the two main CTs as mains measurement for a separate main panel.
+# 
+# The two main CTs are used as mains measurement for a separate main panel.
 # The logic for balance power is thus disabled.
+# 
+# 
 
 substitutions:
   name: vue3-01
