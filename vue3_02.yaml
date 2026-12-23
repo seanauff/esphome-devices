@@ -86,8 +86,8 @@ sensor:
       - { phase_id: line_a, input:  "1", power: { id:  circuit_1_power, filters: [ *neg, *double ] } } # MP1-1
       - { phase_id: line_a, input:  "2", power: { id:  circuit_2_power, filters: [ *neg, *double ] } } # MP1-5
       - { phase_id: line_a, input:  "3", power: { id:  circuit_3_power, filters: [ *neg, *double ] } } # MP1-17
-      - { phase_id: line_a, input:  "4", power: { id:  circuit_4_power, filters: [ *neg ] } } # MP1-29
-      - { phase_id: line_b, input:  "5", power: { id:  circuit_5_power, filters: [ *neg, *double ] } } # MP1-31
+      - { phase_id: line_b, input:  "4", power: { id:  circuit_4_power, filters: [ *neg ] } } # MP1-27
+      - { phase_id: line_a, input:  "5", power: { id:  circuit_5_power, filters: [ *neg, *double ] } } # MP1-29
       - { phase_id: line_a, input:  "6", power: { id:  circuit_6_power, filters: [ *neg ] } } # CLP-5
       - { phase_id: line_a, input:  "7", power: { id:  circuit_7_power, filters: [ *neg ] } } # CLP-9
       - { phase_id: line_a, input:  "8", power: { id:  circuit_8_power, filters: [ *neg ] } } # CLP-17
