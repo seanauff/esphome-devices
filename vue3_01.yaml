@@ -43,7 +43,7 @@ sensor:
     phases:
       - id: line_a  # Verify that this specific phase/leg is connected to correct input wire color on device listed below
         input: BLACK # Vue device wire color
-        calibration: 0.01925 # a starting point, may need adjusted to ensure accuracy!
+        calibration: 0.019327 # a starting point, may need adjusted to ensure accuracy!
         # To calculate new calibration value use the formula <in-use calibration value> * <accurate voltage> / <reporting voltage>
         voltage:
           name: "Line A Voltage"
